@@ -15,6 +15,9 @@ from app.backend import (
     top_talkers_reason,
     detect_port_scans,
     compute_anomaly_scores,
+    parse_snort_alerts,
+    correlate_alerts_with_packets,
+    parse_unified2,
 )
 
 
@@ -29,6 +32,7 @@ def run_ui() -> None:
         "Upload a PCAP file to analyse protocols, identify top talkers, detect potential intrusions, and find anomalies."
     )
     uploaded_file = st.file_uploader("PCAP file", type=["pcap", "pcapng"])
+    snort_file = st.file_uploader("Snort alert log (text or JSON lines)", type=["log", "txt", "json", "alerts"], key="snort")
     if uploaded_file is not None:
         pcap_bytes = uploaded_file.read()
         try:
@@ -70,3 +74,25 @@ def run_ui() -> None:
                 top_anomalies[["src", "dst", "length", "time_delta", "anomaly_score"]],
                 width="stretch",
             )
+
+    # Snort ingestion panel
+    st.subheader("Snort Alerts (optional)")
+    if snort_file is not None:
+        snort_bytes = snort_file.read()
+        try:
+            alerts_df = parse_snort_alerts(snort_bytes)
+        except Exception as exc:
+            st.error(f"Error parsing Snort log: {exc}")
+            alerts_df = None
+
+        if alerts_df is not None:
+            st.write("Parsed alerts")
+            st.dataframe(alerts_df.head(50), width="stretch")
+
+            # If a PCAP was also uploaded, show correlation counts
+            if uploaded_file is not None and 'df' in locals():
+                corr = correlate_alerts_with_packets(alerts_df, df)
+                st.write("Alert → packet correlation (matched packet counts)")
+                st.dataframe(corr[["timestamp", "sid", "msg", "src", "dst", "sport", "dport", "matched_packets"]].head(50), width="stretch")
+            else:
+                st.info("Upload a PCAP to correlate alerts with packets.")

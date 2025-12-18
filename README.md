@@ -19,6 +19,7 @@ PCAP AI Analyzer is a lightweight, browser‑based tool (Streamlit) for quick PC
 - Port‑scan detection: simple heuristic to flag hosts contacting many unique destination ports.
 - Anomaly detection: Isolation Forest scoring on packet‑level features (length, inter‑arrival time).
 - Configurable port/service mappings via JSON files in `config/port_maps/`.
+ - Snort alert ingestion: upload Snort alert logs (fast/text or JSON-lines) to correlate IDS alerts with PCAP packets.
 
 **Installation**
 
@@ -90,6 +91,22 @@ python -m pytest -q
 
 **Configuration**
 - Port/protocol mappings are located in `config/port_maps/services.json` and `config/port_maps/protocols.json`. Edit these JSON files to adjust service labels or add ports.
+
+Snort ingestion
+- The UI accepts Snort alert logs (plain text fast.log style or JSON-lines). Upload the alert file in the "Snort Alerts" panel to see parsed alerts and correlate them with an uploaded PCAP.
+
+Unified2 (binary) support
+- The app can parse Snort/Barnyard2 unified2 binary alert files if an external
+	Python library is installed. Install a compatible package, for example:
+
+	```powershell
+	pip install python-unified2
+	```
+
+	After installing, use the "Snort Alerts" uploader to provide a unified2 file
+	(the UI will accept the file and attempt to parse it). If the optional
+	dependency is missing, the app will show an informative error.
+
 
 **FAQ**
 
